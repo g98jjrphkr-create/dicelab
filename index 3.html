@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10101a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DiceLab">
+  <meta name="description" content="3D-Würfelgeometrie lokal auf dem iPhone prüfen und Fairness simulieren.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>DiceLab – Würfelanalyse</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">D</div>
+      <div class="brand-copy">
+        <div class="brand-name">DiceLab</div>
+        <div class="brand-tag">3D DICE FAIRNESS ANALYZER</div>
+      </div>
+      <div class="privacy-pill"><span class="privacy-dot"></span> Nur auf diesem Gerät</div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow">GEOMETRIE · PHYSIK · STATISTIK</div>
+        <h1>Wie fair ist<br><span>dein Würfel?</span></h1>
+        <p>Importiere ein 3D-Modell, bereinige das Mesh und simuliere Würfe direkt auf deinem iPhone.</p>
+      </section>
+
+      <section class="upload-card panel" id="uploadPanel">
+        <div class="upload-icon">＋</div>
+        <div class="upload-copy">
+          <strong>3D-Modell laden</strong>
+          <span>STL, OBJ, PLY, GLB oder GLTF-ZIP · lokal</span>
+        </div>
+        <label class="button primary upload-button" for="fileInput">Datei auswählen</label>
+        <input id="fileInput" type="file" accept=".stl,.obj,.ply,.glb,.zip,model/stl,model/obj,model/gltf-binary,application/octet-stream,application/zip" hidden>
+        <div class="drop-hint">GLB: .glb-Datei direkt auswählen. GLTF: .gltf + .bin + Texturen gemeinsam als ZIP auswählen.</div>
+      </section>
+
+      <div id="appContent" class="hidden">
+        <nav class="tabbar" aria-label="Analysebereiche">
+          <button class="tab active" data-tab="model">01 <span>Modell</span></button>
+          <button class="tab" data-tab="analysis">02 <span>Geometrie</span></button>
+          <button class="tab" data-tab="simulation">03 <span>Fairness</span></button>
+        </nav>
+
+        <section class="tab-page active" id="page-model">
+          <div class="section-heading">
+            <div><div class="eyebrow">MESH INSPECTOR</div><h2>Modell prüfen</h2></div>
+            <button class="icon-button" id="newFileButton" aria-label="Anderes Modell laden">↗</button>
+          </div>
+          <div class="viewer-card panel">
+            <div class="viewer-topline"><span class="live-dot"></span><span id="viewerLabel">Originalmodell</span><span class="viewer-hint">Ziehen zum Drehen</span></div>
+            <canvas id="viewer" aria-label="Interaktive 3D-Ansicht des Würfels"></canvas>
+            <div class="viewer-controls">
+              <button class="small-button" id="resetView">Ansicht zurücksetzen</button>
+              <div class="toggle-wrap"><span>Ansicht</span><select id="meshView"><option value="raw">Original</option><option value="clean" disabled>Bereinigt</option></select></div>
+            </div>
+          </div>
+          <div class="file-info panel">
+            <div class="file-symbol">3D</div>
+            <div class="file-meta"><strong id="fileName">Kein Modell geladen</strong><span id="fileMeta">—</span></div>
+            <button class="text-button" id="exportButton" disabled>STL exportieren</button>
+          </div>
+          <div class="action-card panel">
+            <div class="action-title"><div><div class="eyebrow">SCHRITT 1</div><h3>Mesh bereinigen</h3></div><span class="step-number">01</span></div>
+            <p>Führt doppelte Punkte zusammen, entfernt doppelte oder degenerierte Dreiecke und richtet Flächennormalen konsistent aus. Die Form wird nicht zu einem perfekten Würfel glattgebügelt.</p>
+            <label class="check-row"><input type="checkbox" id="removeIslands"><span class="checkmark"></span><span>Kleine getrennte Mesh-Inseln entfernen</span></label>
+            <button class="button primary wide" id="cleanButton" disabled>Mesh bereinigen <span>→</span></button>
+            <div class="status-line" id="cleanStatus" aria-live="polite">Wähle zuerst ein 3D-Modell aus.</div>
+          </div>
+          <div class="note-card"><span class="note-icon">i</span><p>Die Bereinigung verändert nur technische Mesh-Fehler. Kleine Details wie Augen, Vertiefungen oder echte Unregelmäßigkeiten bleiben erhalten, soweit sie nicht als getrennte Inseln entfernt werden.</p></div>
+        </section>
+
+        <section class="tab-page" id="page-analysis">
+          <div class="section-heading"><div><div class="eyebrow">SHAPE DIAGNOSTICS</div><h2>Geometrie-Check</h2></div><span class="status-tag" id="geometryTag">Noch offen</span></div>
+          <div class="metric-grid" id="meshMetrics">
+            <div class="metric-card"><span>Abmessungs-Verhältnis</span><strong>—</strong><small>kleinste / größte Ausdehnung</small></div>
+            <div class="metric-card"><span>Mesh-Komponenten</span><strong>—</strong><small>getrennte Teile</small></div>
+            <div class="metric-card"><span>Randkanten</span><strong>—</strong><small>offene Kanten</small></div>
+            <div class="metric-card"><span>Wasserdicht</span><strong>—</strong><small>geschlossene Oberfläche</small></div>
+          </div>
+          <div class="panel data-panel">
+            <div class="panel-heading"><div><div class="eyebrow">MESH HEALTH</div><h3>Vorher / Nachher</h3></div><span class="mini-label">Technische Bereinigung</span></div>
+            <div id="meshCompare" class="compare-list"><div class="empty-state">Lade und bereinige ein Modell, um die Mesh-Daten zu sehen.</div></div>
+          </div>
+          <div class="panel data-panel">
+            <div class="panel-heading"><div><div class="eyebrow">IDEAL CUBE CHECK</div><h3>Würfelähnlichkeit</h3></div></div>
+            <div id="shapeDiagnostics" class="diagnostic-list"><div class="empty-state">Nach dem Cleanup werden die sechs dominanten Seiten untersucht.</div></div>
+          </div>
+          <div class="note-card"><span class="note-icon">!</span><p>Eine gute Würfelgeometrie garantiert noch keine Fairness. Schwerpunkt, Materialverteilung und Wurfbedingungen beeinflussen das Ergebnis ebenfalls.</p></div>
+        </section>
+
+        <section class="tab-page" id="page-simulation">
+          <div class="section-heading"><div><div class="eyebrow">PHYSICS LAB</div><h2>Fairness testen</h2></div><span class="status-tag">Simulation</span></div>
+          <div class="panel sim-settings">
+            <div class="panel-heading"><div><div class="eyebrow">RUN CONFIGURATION</div><h3>Simulations-Einstellungen</h3></div></div>
+            <label class="field-label" for="trialCount">Anzahl der Würfe <strong id="trialValue">150</strong></label>
+            <input id="trialCount" type="range" min="50" max="500" step="50" value="150">
+            <div class="range-labels"><span>50 · schneller</span><span>500 · genauer</span></div>
+            <p class="subtle">Jeder Wurf startet mit zufälliger Orientierung, Bewegung und Drehung. Ein vereinfachter Starrkörper-Solver berechnet das Abrollen und die Auflage auf einer ebenen Fläche.</p>
+            <button class="button primary wide" id="simulateButton" disabled>Fairness simulieren <span>→</span></button>
+            <div id="simulationProgress" class="progress-wrap hidden"><div class="progress-track"><div class="progress-fill" id="progressFill"></div></div><div class="progress-caption" id="progressCaption">Simulation wird vorbereitet …</div></div>
+            <div class="status-line" id="simulationStatus">Bereinige zuerst dein Modell.</div>
+          </div>
+          <div id="results" class="hidden">
+            <div class="score-card panel">
+              <div class="score-top"><div><div class="eyebrow">DICE FAIRNESS SCORE</div><div class="score-number"><span id="scoreValue">—</span><i>%</i></div></div><div class="score-ring" id="scoreRing"><span id="scoreRingValue">—</span></div></div>
+              <div class="score-caption" id="scoreDescription">Die Simulation wurde noch nicht ausgeführt.</div>
+              <div class="score-foot"><span>95%-Bootstrap-Intervall</span><strong id="scoreInterval">—</strong></div>
+            </div>
+            <div class="panel chart-panel">
+              <div class="panel-heading"><div><div class="eyebrow">OUTCOME DISTRIBUTION</div><h3>Wie oft lag welche Seite oben?</h3></div></div>
+              <canvas id="resultsChart" height="220"></canvas>
+              <div class="chart-legend"><span><i class="legend-dot observed"></i>Simuliert</span><span><i class="legend-dot ideal"></i>Ideal: 16,67 %</span></div>
+              <div id="resultRows" class="result-rows"></div>
+            </div>
+            <div class="note-card"><span class="note-icon">i</span><p id="simulationCaveat">Das Ergebnis beschreibt die Simulation mit ihren Annahmen, nicht jede denkbare reale Wurfsituation.</p></div>
+          </div>
+          <div class="panel formula-panel">
+            <div class="eyebrow">FAIRNESS-MASS</div>
+            <h3>Was bedeutet 100 %?</h3>
+            <div class="formula">F = 100 × (1 − TV / 5⁄6)</div>
+            <div class="formula-examples"><div><strong>100 %</strong><span>6 × 16,67 %</span></div><div><strong>0 %</strong><span>1 Seite gewinnt immer</span></div></div>
+            <p class="subtle">Der Score misst, wie weit die sechs beobachteten Wahrscheinlichkeiten von einer Gleichverteilung entfernt sind (normierte Total-Variation-Distanz).</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer><span>DiceLab · iPhone Edition</span><span>Verarbeitung direkt im Browser</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
